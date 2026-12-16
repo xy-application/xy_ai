@@ -1,6 +1,6 @@
 {
   "name": "AI 비전 및 문자 인식 (AI & OCR)",
-  "description": "화면 문자 인식 (OCR), 텍스트 검색, 표 추출, 바코드 인식, AI 언어 모델 질문 답변 및 화면 요소 감지 기능을 제공합니다",
+  "description": "화면 문자 인식 (OCR), 텍스트 검색, 표 추출, AI 언어 모델 질문 답변 및 화면 요소 감지 기능을 제공합니다",
   "group": "인공지능 및 OCR",
   "actions": {
     "OpenAiService": {
@@ -22,14 +22,6 @@
     "OcrTable": {
       "display_name": "표 구조 추출 (OCR)",
       "description": "이미지 내의 표 내용을 자동으로 인식하고 정형 테이블 데이터로 복원합니다"
-    },
-    "BarcodeRecognition": {
-      "display_name": "바코드 및 QR 코드 인식",
-      "description": "이미지나 화면의 QR 코드와 바코드를 흐리거나 기울어져 있어도 정확히 인식합니다"
-    },
-    "BarcodeGenerate": {
-      "display_name": "바코드 및 QR 코드 생성",
-      "description": "입력된 텍스트나 URL을 기반으로 바코드 또는 QR 코드 이미지를 생성합니다"
     },
     "Florence2": {
       "display_name": "멀티모달 시각 분석 (Florence-2)",

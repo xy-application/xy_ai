@@ -10,7 +10,7 @@
 | 参数名 | 类型 | 默认值 | 描述 |
 | :--- | :--- | :--- | :--- |
 | `wait_type` | String | `text_appear` | 等待类型：`text_appear`(等待文字出现), `text_disappear`(等待文字消失), `element_appear`(等待元素出现), `element_disappear`(等待元素消失) |
-| `target_pattern` | MixedType (String) | `""` | 待匹配的关键字、正则规则或 YOLO 分类标签 |
+| `target_pattern` | MixedType (String) | `""` | 待匹配的关键字、正则规则或目标分类标签 |
 | `timeout_seconds` | MixedType (Number) | `10` | 最大等待超时秒数（超出则判定失败） |
 | `interval_ms` | MixedType (Number) | `500` | 轮询步进间隔毫秒数 |
 | `search_region` | MixedType (String) | `""` | 可选限制区域 `[x, y, w, h]` (ROI)，大幅提升抓屏与推理帧率 |

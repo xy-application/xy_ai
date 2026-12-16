@@ -1,6 +1,6 @@
 {
   "name": "Vision IA & Reconnaissance de texte (AI & OCR)",
-  "description": "Fournit la reconnaissance de texte à l'écran (OCR), la recherche de texte, l'extraction de tableaux, la lecture de codes-barres et le chat IA",
+  "description": "Fournit la reconnaissance de texte à l'écran (OCR), la recherche de texte, l'extraction de tableaux et le chat IA",
   "group": "IA & OCR",
   "actions": {
     "OpenAiService": {
@@ -22,14 +22,6 @@
     "OcrTable": {
       "display_name": "Extraction de structure de tableau (OCR)",
       "description": "Reconnaît automatiquement la structure du tableau dans les images"
-    },
-    "BarcodeRecognition": {
-      "display_name": "Reconnaissance de codes-barres & QR codes",
-      "description": "Reconnaît les codes QR et codes-barres sur l'écran ou dans des images"
-    },
-    "BarcodeGenerate": {
-      "display_name": "Générer un code-barres ou QR code",
-      "description": "Génère une image de code-barres ou code QR à partir d'un texte ou d'une URL"
     },
     "Florence2": {
       "display_name": "Localisation visuelle multimodale (Florence-2)",

@@ -1,47 +1,63 @@
 {
   "name": "AI 視覺與文字辨識 (AI & OCR)",
-  "description": "提供螢幕文字辨識 (OCR)、尋找螢幕文字、表格擷取、條碼辨識、AI 大模型問答以及智慧定位螢幕元素等功能",
+  "description": "提供螢幕文字辨識 (OCR)、尋找螢幕文字、表格擷取、AI 大模型問答以及智慧定位螢幕元素等功能",
   "group": "人工智慧",
   "actions": {
     "OpenAiService": {
-      "display_name": "本機模型服務與推論 (OpenAiService)",
-      "description": "調用本機或遠端 AI 大模型進行提問與智慧對話，支援生成文字或結構化資料"
+      "display_name": "AI 對話與文字生成",
+      "description": "調用本機或線上 AI 大模型進行智慧問答、文字摘要與結構化資訊擷取，也支援啟動本機推論服務"
     },
     "OcrGeneral": {
-      "display_name": "通用文字辨識 (OcrGeneral)",
-      "description": "高精度辨識圖片或螢幕中的所有文字，輸出完整文字內容與所在位置"
+      "display_name": "擷取畫面全部文字",
+      "description": "辨識圖片或螢幕中的所有文字，返回完整文字內容及每行文字的座標位置"
     },
     "OcrFindText": {
-      "display_name": "文字尋找定位 (OcrFindText)",
-      "description": "在螢幕或圖片中尋找指定的文字，返回文字座標位置，可直接用於自動點擊"
+      "display_name": "尋找螢幕指定文字",
+      "description": "在螢幕或圖片中尋找特定文字，返回是否找到及文字中心座標，方便直接點擊或條件判斷"
     },
     "VisualWait": {
-      "display_name": "視覺條件等待 (VisualWait)",
-      "description": "等待螢幕上出現或消失指定的文字或畫面，常用於等待網頁或軟體載入完成"
+      "display_name": "等待文字或畫面出現",
+      "description": "持續檢測螢幕，直到指定的文字或畫面元素出現（或消失），常用於等待頁面載入完成"
     },
     "OcrTable": {
-      "display_name": "表格結構擷取 (OcrTable)",
-      "description": "自動辨識圖片中的表格內容，並整理還原為標準表格資料"
-    },
-    "BarcodeRecognition": {
-      "display_name": "增強型條碼二維碼辨識 (BarcodeRecognition)",
-      "description": "辨識圖片或螢幕上的二維碼與條碼，即使模糊或傾斜也能精準掃碼"
-    },
-    "BarcodeGenerate": {
-      "display_name": "條碼與二維碼生成 (BarcodeGenerate)",
-      "description": "根據輸入的文字或網址生成條碼或二維碼圖片"
+      "display_name": "擷取圖片中的表格",
+      "description": "自動辨識圖片或螢幕中的表格內容與行列結構，還原為 Markdown、JSON 或網頁表格格式"
     },
     "Florence2": {
-      "display_name": "多模態視覺定位與解析 (Florence2)",
-      "description": "透過自然語言描述智慧尋找螢幕上的按鈕或圖示位置，支援畫面智慧分析"
+      "display_name": "AI 描述找圖與畫面理解",
+      "description": "用日常語言描述想找的按鈕、圖示或物體，自動在畫面中定位座標，或讓 AI 看圖說話"
+    },
+    "ZeroShotDetect": {
+      "display_name": "AI 詞句快速找物體",
+      "description": "無需提前準備樣本圖，直接輸入名稱或詞句即可即時在螢幕中框出對應物體或控制項"
     },
     "ObjectDetection": {
-      "display_name": "通用目標檢測 (ObjectDetection)",
-      "description": "自動辨識並標出畫面中的人物、車輛或常見物體所在位置"
+      "display_name": "畫面物體檢測與定位",
+      "description": "使用訓練好的檢測模型或內建通用模型，即時辨識畫面中的多個目標並返回分類與座標框"
     },
     "ImageClassification": {
-      "display_name": "影像通用分類 (ImageClassification)",
-      "description": "自動分析判斷圖片所屬的類別或場景"
+      "display_name": "影像分類與防漏檢覆核",
+      "description": "自動判斷圖片所屬類別（如良品/缺陷類型），內建寧可誤報、絕不漏檢的安全覆核策略"
+    },
+    "FeatureAnomalyDetector": {
+      "display_name": "⚡ 極速瑕疵初篩",
+      "description": "毫秒級快速掃描畫面，自動發現刮痕、缺損、異物等異常區域，適合高速流水線初篩"
+    },
+    "PatchCoreAnomalyDetector": {
+      "display_name": "📦 少樣本瑕疵檢測",
+      "description": "僅需少量良品樣本特徵庫即可高精度檢出表面瑕疵，支援細微刮痕與局部異常定位"
+    },
+    "RD4ADAnomalyDetector": {
+      "display_name": "🎯 精細紋理瑕疵檢測",
+      "description": "針對複雜背景紋理（如織物、金屬拉絲、精密切面），透過深度特徵還原對比檢出微小瑕疵"
+    },
+    "AnomalyRoiExtractor": {
+      "display_name": "✂️ 瑕疵區域智慧裁切",
+      "description": "根據初篩發現的疑似瑕疵位置，自動從高畫質原圖中裁切出局部細節圖，供二次覆核使用"
+    },
+    "McpCallTool": {
+      "display_name": "🔌 外部擴充工具調用 (MCP)",
+      "description": "連接並調用相容 MCP 協定的外部工具或擴充服務（支援本機程序與遠端服務連接）"
     }
   }
 }

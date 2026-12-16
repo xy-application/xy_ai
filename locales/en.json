@@ -1,47 +1,63 @@
 {
   "name": "AI Vision & Text Recognition (AI & OCR)",
-  "description": "Provides screen text recognition (OCR), text search, table extraction, barcode scanning, LLM chat, and intelligent visual element locating",
+  "description": "Provides screen text recognition (OCR), text search, table extraction, AI chat, and visual element locating",
   "group": "AI & OCR",
   "actions": {
     "OpenAiService": {
-      "display_name": "AI Model Service & Inference",
-      "description": "Invoke local or remote AI models for chat and inference, generating text or structured data"
+      "display_name": "AI Chat & Text Generation",
+      "description": "Invoke local or online AI models for intelligent Q&A, text summarization, and structured extraction"
     },
     "OcrGeneral": {
-      "display_name": "General Text Recognition (OCR)",
-      "description": "Accurately recognize all text in an image or screen region, outputting full text and bounding boxes"
+      "display_name": "Extract All Text from Screen",
+      "description": "Recognize all text in an image or screen region, returning full text and line coordinates"
     },
     "OcrFindText": {
-      "display_name": "Find Text Location (OCR)",
-      "description": "Search for specific text on the screen or image and return its coordinates for clicking"
+      "display_name": "Find Specific Text on Screen",
+      "description": "Search for specific text on the screen or image and return its center coordinates for clicking"
     },
     "VisualWait": {
-      "display_name": "Visual Condition Wait",
-      "description": "Wait for specific text or visual element to appear or disappear on the screen"
+      "display_name": "Wait for Text or Visual Element",
+      "description": "Continuously check the screen until specified text or visual elements appear or disappear"
     },
     "OcrTable": {
-      "display_name": "Table Structure Extraction (OCR)",
-      "description": "Automatically recognize table structure in images and reconstruct structured tabular data"
-    },
-    "BarcodeRecognition": {
-      "display_name": "Barcode & QR Code Recognition",
-      "description": "Recognize QR codes and 1D barcodes from images or screen with high fault tolerance"
-    },
-    "BarcodeGenerate": {
-      "display_name": "Generate Barcode & QR Code",
-      "description": "Generate barcode or QR code image from given text or URL"
+      "display_name": "Extract Table from Image",
+      "description": "Automatically recognize table content and row/column structure, exporting as Markdown, JSON, or HTML"
     },
     "Florence2": {
-      "display_name": "Multimodal Visual Grounding (Florence-2)",
-      "description": "Locate UI elements, buttons, or icons using natural language descriptions via Florence-2 model"
+      "display_name": "AI Visual Locate & Scene Understanding",
+      "description": "Locate UI buttons, icons, or objects using natural language descriptions, or generate image captions"
+    },
+    "ZeroShotDetect": {
+      "display_name": "AI Prompt Object Finder",
+      "description": "Find and box objects or controls on screen directly by typing words or phrases without sample templates"
     },
     "ObjectDetection": {
-      "display_name": "Object Detection",
-      "description": "Detect and locate objects, persons, vehicles, or items in the image"
+      "display_name": "Object Detection & Locating",
+      "description": "Detect multiple objects in an image or screen in real time using a trained or built-in detection model"
     },
     "ImageClassification": {
-      "display_name": "Image Classification",
-      "description": "Classify image category, type, or scene content automatically"
+      "display_name": "Image Classification & Defect Review",
+      "description": "Classify image categories (e.g., OK/NG defect types) with built-in zero-leakage safety review rules"
+    },
+    "FeatureAnomalyDetector": {
+      "display_name": "⚡ Fast Defect Screening",
+      "description": "Millisecond high-speed scan to automatically spot scratches, missing parts, or anomalies on production lines"
+    },
+    "PatchCoreAnomalyDetector": {
+      "display_name": "📦 Few-Shot Defect Inspection",
+      "description": "High-precision surface defect inspection and localization using a compact normal-sample feature library"
+    },
+    "RD4ADAnomalyDetector": {
+      "display_name": "🎯 Fine Texture Defect Inspection",
+      "description": "Detect subtle defects on complex background textures (fabrics, brushed metal, precision surfaces)"
+    },
+    "AnomalyRoiExtractor": {
+      "display_name": "✂️ Smart Defect Region Cropper",
+      "description": "Automatically crop detailed local patches around candidate defect locations for secondary review"
+    },
+    "McpCallTool": {
+      "display_name": "🔌 External Extension Tool Call (MCP)",
+      "description": "Connect to and invoke external MCP-compatible extension tools over local processes or remote endpoints"
     }
   }
 }

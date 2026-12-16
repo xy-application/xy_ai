@@ -1,33 +1,36 @@
 {
   "plugin_id": "xy_ai",
   "name": "AI 视觉与文字识别 (AI & OCR)",
-  "version": "0.51.0",
+  "version": "0.56.0",
   "group": "AI",
   "group_icon": "🤖",
   "description": "提供屏幕文字识别 (OCR)、查找屏幕文字、表格提取、条码识别、AI 大模型问答以及智能定位屏幕元素等功能",
   "actions": [
     {
       "tag": "OpenAiService",
-      "display_name": "本地模型服务与推理 (OpenAiService)",
+      "display_name": "AI 对话与文本生成",
       "icon": "🧠",
       "platforms": "All",
-      "description": "调用本地或远程 AI 大模型进行提问与智能对话，支持生成文本或结构化数据",
+      "description": "调用本地或在线 AI 大模型进行智能问答、文本摘要与结构化信息提取，也支持启动本地推理服务",
       "keywords": [
         "openai",
-        "shimmy",
         "llm",
         "大模型",
         "本地模型",
         "推理服务",
-        "ollama",
-        "vllm"
+        "AI对话",
+        "文本生成",
+        "ai"
       ],
       "fields": [
         {
           "name": "action",
           "display_name": "操作模式",
-          "intrinsic_type": "string",
-          "default_type": "string",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "OpenAiServiceAction",
+          "required": true,
+          "group": "对话与配置",
           "default_value": "chat",
           "presets": [
             "chat",
@@ -35,12 +38,14 @@
             "stop_server",
             "status"
           ],
-          "description": "执行推理对话(chat)或服务启停管理"
+          "description": "执行 AI 对话 (chat) 或本地服务启停管理"
         },
         {
           "name": "model_name",
-          "display_name": "模型标识",
+          "display_name": "模型名称",
           "intrinsic_type": "string",
+          "required": true,
+          "group": "对话与配置",
           "default_type": "string",
           "default_value": "qwen2.5:7b",
           "presets": [
@@ -48,21 +53,46 @@
             "deepseek-r1:1.5b",
             "llama-3.2:3b"
           ],
-          "description": "模型名称或远程模型标识"
+          "description": "使用的本地或在线模型名称"
         },
         {
-          "name": "model_path",
-          "display_name": "本地 GGUF 模型路径",
-          "intrinsic_type": "FilePicker",
+          "name": "prompt",
+          "display_name": "提问或指令内容",
+          "intrinsic_type": "string",
+          "group": "对话与配置",
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "用于本地 Shimmy 引擎加载的 .gguf 模型权重文件"
+          "description": "输入给 AI 的提问、文本或任务指令"
+        },
+        {
+          "name": "model_path",
+          "display_name": "本地模型文件路径（可选）",
+          "intrinsic_type": "Path",
+          "group": "模型文件",
+          "visible_if": {
+            "field": "action",
+            "one_of": [
+              "start_server"
+            ]
+          },
+          "default_type": "string",
+          "default_value": "",
+          "presets": [],
+          "description": "启动本地推理服务时加载的离线模型文件"
         },
         {
           "name": "port",
           "display_name": "服务监听端口",
-          "intrinsic_type": "number",
+          "intrinsic_type": "Integer",
+          "group": "服务设置",
+          "visible_if": {
+            "field": "action",
+            "one_of": [
+              "start_server",
+              "status"
+            ]
+          },
           "default_type": "number",
           "default_value": "11434",
           "presets": [
@@ -70,30 +100,25 @@
             "8000",
             "11888"
           ],
-          "description": "对外暴露的 OpenAI 兼容 HTTP 服务端口"
-        },
-        {
-          "name": "prompt",
-          "display_name": "用户提示词 (Prompt)",
-          "intrinsic_type": "string",
-          "default_type": "string",
-          "default_value": "",
-          "presets": [],
-          "description": "输入给大模型的提示词或提问内容"
+          "description": "本地 AI 服务监听的 HTTP 端口号"
         },
         {
           "name": "system_prompt",
-          "display_name": "系统提示词 (System)",
+          "display_name": "角色设定（系统提示词）",
           "intrinsic_type": "string",
+          "group": "高级模型参数",
+          "is_advanced": true,
           "default_type": "string",
           "default_value": "You are a helpful assistant.",
           "presets": [],
-          "description": "大模型的系统预设角色与行为指令"
+          "description": "设定 AI 的角色身份、专业背景与回答风格"
         },
         {
           "name": "temperature",
-          "display_name": "采样温度",
-          "intrinsic_type": "real",
+          "display_name": "回答创造力（温度）",
+          "intrinsic_type": "Real",
+          "group": "高级模型参数",
+          "is_advanced": true,
           "default_type": "real",
           "default_value": "0.7",
           "presets": [
@@ -101,74 +126,117 @@
             "0.7",
             "1.0"
           ],
-          "description": "生成随机性控制参数"
+          "description": "数值越低回答越严谨稳定，数值越高越有创造力"
         },
         {
           "name": "json_schema",
-          "display_name": "结构化输出模式 (Schema)",
+          "display_name": "结构化输出格式（可选）",
           "intrinsic_type": "string",
+          "group": "高级模型参数",
+          "is_advanced": true,
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "可选 JSON 结构规范，强制大模型输出合规结构化数据"
+          "description": "可选 JSON 格式规范，让 AI 按指定字段格式返回结果"
         }
       ],
-      "output_type": "string"
+      "output_type": "string",
+      "aliases": [
+        "AI对话与文本生成",
+        "本地大模型",
+        "模型服务",
+        "AI对话",
+        "智能推理",
+        "LLM问答",
+        "AI對話與文本生成",
+        "模型服務",
+        "AI對話",
+        "LLM問答",
+        "local llm service",
+        "openai inference",
+        "ai chat",
+        "prompt completion",
+        "language model",
+        "ローカルLLM",
+        "AI対話",
+        "モデル推論",
+        "テキスト生成",
+        "로컬 LLM",
+        "AI 대화",
+        "언어 모델 추론",
+        "프롬프트 생성",
+        "lokales Sprachmodell",
+        "KI-Chat",
+        "LLM-Inferenz",
+        "Modellserver",
+        "modèle de langage local",
+        "chat IA",
+        "inférence LLM",
+        "serveur de modèle"
+      ]
     },
     {
       "tag": "OcrGeneral",
-      "display_name": "通用文字识别 (OcrGeneral)",
+      "display_name": "提取画面全部文字",
       "icon": "📝",
       "platforms": "All",
-      "description": "高精度识别图片或屏幕中的所有文字，输出完整文本内容与所在位置",
+      "description": "识别图片或屏幕中的所有文字，返回完整文本内容及每行文字的坐标位置",
       "keywords": [
         "ocr",
         "text",
         "文字识别",
         "文本提取",
-        "paddleocr",
-        "通用识别"
+        "通用识别",
+        "提取文字"
       ],
       "fields": [
         {
           "name": "image",
           "display_name": "待识别图像",
-          "intrinsic_type": "FilePicker",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "图像输入",
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "待进行文字识别的图像路径或截屏内存变量"
+          "description": "待进行文字识别的图像路径或截屏变量（留空默认识别全屏）"
         },
         {
           "name": "engine",
-          "display_name": "推理引擎",
-          "intrinsic_type": "string",
-          "default_type": "string",
+          "display_name": "文字识别引擎",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "OcrEngine",
+          "group": "识别选项",
           "default_value": "auto",
           "presets": [
             "auto",
-            "ppocr_v5",
-            "ppocr_v4",
-            "windows_native"
+            "tiny",
+            "small",
+            "medium",
+            "default"
           ],
-          "description": "选择 ONNX 模型或原生系统 OCR"
+          "description": "选择自适应全局配置 (auto)、PP-OCRv6 档位 (tiny/small/medium) 或系统默认引擎 (default)"
         },
         {
           "name": "enable_angle_cls",
-          "display_name": "自适应方向校正",
-          "intrinsic_type": "boolean",
+          "display_name": "自动纠正倾斜或倒置文字",
+          "intrinsic_type": "Boolean",
+          "group": "识别选项",
           "default_type": "boolean",
           "default_value": "true",
           "presets": [
             "true",
             "false"
           ],
-          "description": "是否对倒置或旋转的文本行进行自动矫正"
+          "description": "是否对倒置或旋转的文字行进行自动方向矫正"
         },
         {
           "name": "score_threshold",
-          "display_name": "置信度阈值",
-          "intrinsic_type": "real",
+          "display_name": "最低识别准确度",
+          "intrinsic_type": "Real",
+          "group": "高级过滤",
+          "is_advanced": true,
           "default_type": "real",
           "default_value": "0.5",
           "presets": [
@@ -177,17 +245,48 @@
             "0.7",
             "0.9"
           ],
-          "description": "过滤低置信度字符结果的门限值"
+          "description": "过滤模糊或低准确度文字的阈值"
         }
       ],
-      "output_type": "string"
+      "output_type": "string",
+      "aliases": [
+        "提取画面全部文字",
+        "通用文字识别",
+        "提取图片文字",
+        "OCR识别",
+        "屏幕文字识别",
+        "文本提取",
+        "提取畫面全部文字",
+        "通用文字識別",
+        "提取圖片文字",
+        "OCR識別",
+        "螢幕文字識別",
+        "general ocr",
+        "text recognition",
+        "extract image text",
+        "screen ocr",
+        "文字認識",
+        "OCRテキスト抽出",
+        "画像文字読み取り",
+        "画面文字認識",
+        "문자 인식",
+        "OCR 텍스트 추출",
+        "이미지 글자 읽기",
+        "화면 텍스트 인식",
+        "Texterkennung",
+        "OCR Bildtext extrahieren",
+        "Bildschirm-OCR",
+        "reconnaissance optique de caractères",
+        "extraction de texte",
+        "OCR d'image"
+      ]
     },
     {
       "tag": "OcrFindText",
-      "display_name": "文字查找定位 (OcrFindText)",
+      "display_name": "查找屏幕指定文字",
       "icon": "🔎",
       "platforms": "All",
-      "description": "在屏幕或图片中寻找指定的文字，返回文字坐标位置，可直接用于自动点击",
+      "description": "在屏幕或图片中查找特定文字，返回是否找到及文字中心坐标，方便直接点击或条件判断",
       "keywords": [
         "ocr",
         "find_text",
@@ -200,39 +299,48 @@
         {
           "name": "image",
           "display_name": "待查找图像",
-          "intrinsic_type": "FilePicker",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "查找目标",
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "输入待查找的图像路径，留空表示全屏查找"
+          "description": "输入待查找的图像路径，留空表示在当前全屏中查找"
         },
         {
           "name": "target_text",
-          "display_name": "目标文本",
+          "display_name": "要查找的文字",
           "intrinsic_type": "string",
+          "required": true,
+          "group": "查找目标",
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "需要查找的目标关键字或正则表达式"
+          "description": "需要查找的目标文字内容或正则表达式"
         },
         {
           "name": "match_mode",
-          "display_name": "匹配模式",
-          "intrinsic_type": "string",
-          "default_type": "string",
+          "display_name": "匹配方式",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "TextMatchMode",
+          "group": "匹配规则",
           "default_value": "contains",
           "presets": [
             "contains",
             "exact",
             "regex",
-            "fuzzy"
+            "fuzzy",
+            "wildcard"
           ],
-          "description": "匹配模式：包含匹配、完全匹配、正则匹配或模糊相似度"
+          "description": "匹配方式：包含文字、完全一致、正则匹配、容错模糊匹配或通配符匹配"
         },
         {
           "name": "score_threshold",
-          "display_name": "相似度/置信度门限",
-          "intrinsic_type": "real",
+          "display_name": "最低匹配度",
+          "intrinsic_type": "Real",
+          "group": "高级过滤",
+          "is_advanced": true,
           "default_type": "real",
           "default_value": "0.6",
           "presets": [
@@ -240,31 +348,77 @@
             "0.6",
             "0.8"
           ],
-          "description": "文本匹配判定的相似度或 OCR 识别置信度阈值"
+          "description": "文字识别与匹配判定的最低准确度要求"
+        },
+        {
+          "name": "case_sensitive",
+          "display_name": "区分大小写",
+          "intrinsic_type": "Boolean",
+          "group": "匹配规则",
+          "default_type": "boolean",
+          "default_value": "false",
+          "presets": [
+            "false",
+            "true"
+          ],
+          "description": "开启后严格区分英文字母大小写（如 x/X、c/C、o/O）"
         }
       ],
-      "output_type": "boolean"
+      "output_type": "boolean",
+      "aliases": [
+        "查找屏幕指定文字",
+        "文字查找定位",
+        "查找屏幕文字",
+        "OCR找字",
+        "文字点击定位",
+        "目标找字",
+        "查找螢幕指定文字",
+        "查找螢幕文字",
+        "文字點擊定位",
+        "目標找字",
+        "find text by ocr",
+        "locate text on screen",
+        "ocr search",
+        "text click coordinate",
+        "テキスト検索位置特定",
+        "画面文字検索",
+        "OCR文字探し",
+        "文字クリック座標",
+        "텍스트 찾기 및 위치 파악",
+        "화면 문자 검색",
+        "OCR 텍스트 탐색",
+        "문자 클릭 좌표",
+        "Text per OCR finden",
+        "Text auf Bildschirm lokalisieren",
+        "OCR-Suche",
+        "trouver du texte par OCR",
+        "localiser le texte à l'écran",
+        "recherche OCR"
+      ]
     },
     {
       "tag": "VisualWait",
-      "display_name": "视觉条件等待 (VisualWait)",
+      "display_name": "等待文字或画面出现",
       "icon": "⏳",
       "platforms": "All",
-      "description": "等待屏幕上出现或消失指定的文字或画面，常用于等待网页或软件加载完成",
+      "description": "持续检测屏幕，直到指定的文字或画面元素出现（或消失），常用于等待页面加载完成",
       "keywords": [
         "visual_wait",
         "wait_element",
         "wait_text",
         "视觉等待",
         "条件等待",
-        "异步等待"
+        "等待出现"
       ],
       "fields": [
         {
           "name": "wait_type",
-          "display_name": "等待类型",
-          "intrinsic_type": "string",
-          "default_type": "string",
+          "display_name": "等待条件",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "VisualWaitType",
+          "required": true,
+          "group": "等待目标",
           "default_value": "text_appear",
           "presets": [
             "text_appear",
@@ -272,21 +426,24 @@
             "element_appear",
             "element_disappear"
           ],
-          "description": "等待文字出现/消失，或等待 UI 元素出现/消失"
+          "description": "等待文字出现/消失，或等待画面元素出现/消失"
         },
         {
           "name": "target_pattern",
-          "display_name": "目标匹配规则",
+          "display_name": "等待的目标内容",
           "intrinsic_type": "string",
+          "required": true,
+          "group": "等待目标",
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "等待比对的目标文本或目标分类标签"
+          "description": "等待出现的文字内容或物体名称"
         },
         {
           "name": "timeout_seconds",
-          "display_name": "最大超时(秒)",
-          "intrinsic_type": "number",
+          "display_name": "最长等待时间（秒）",
+          "intrinsic_type": "Integer",
+          "group": "超时与检测频率",
           "default_type": "number",
           "default_value": "10",
           "presets": [
@@ -295,12 +452,13 @@
             "30",
             "60"
           ],
-          "description": "超出该时间判定等待失败"
+          "description": "超过该时间仍未满足条件则结束等待"
         },
         {
           "name": "interval_ms",
-          "display_name": "轮询间隔(毫秒)",
-          "intrinsic_type": "number",
+          "display_name": "检测间隔（毫秒）",
+          "intrinsic_type": "Integer",
+          "group": "超时与检测频率",
           "default_type": "number",
           "default_value": "500",
           "presets": [
@@ -308,26 +466,60 @@
             "500",
             "1000"
           ],
-          "description": "两次屏幕检测之间的等待时间间隔"
+          "description": "两次屏幕检测之间的时间间隔"
         },
         {
           "name": "search_region",
-          "display_name": "限定搜索区域",
+          "display_name": "限定查找区域 [x,y,w,h]",
           "intrinsic_type": "string",
+          "group": "高级区域",
+          "is_advanced": true,
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "可选 [x, y, w, h] 局限区域，大幅提升轮询帧率"
+          "description": "可选 [x, y, w, h] 局部区域，仅在指定区域内检测以加快速度"
         }
       ],
-      "output_type": "boolean"
+      "output_type": "boolean",
+      "aliases": [
+        "等待文字或画面出现",
+        "视觉条件等待",
+        "等待文字出现",
+        "等待元素消失",
+        "页面加载等待",
+        "图像状态轮询",
+        "等待文字或畫面出現",
+        "視覺條件等待",
+        "等待文字出現",
+        "頁面加載等待",
+        "圖像狀態輪詢",
+        "visual wait",
+        "wait text appear",
+        "wait element disappear",
+        "visual polling",
+        "page load condition",
+        "視覚待機",
+        "テキスト出現待機",
+        "要素消失待機",
+        "画面ロード待機",
+        "시각적 조건 대기",
+        "텍스트 나타남 대기",
+        "요소 사라짐 대기",
+        "화면 로딩 대기",
+        "visuelles Warten",
+        "auf Text warten",
+        "Element-Verschwinden abwarten",
+        "attente visuelle",
+        "attendre l'apparition du texte",
+        "scrutation visuelle"
+      ]
     },
     {
       "tag": "OcrTable",
-      "display_name": "表格结构提取 (OcrTable)",
+      "display_name": "提取图片中的表格",
       "icon": "📊",
       "platforms": "All",
-      "description": "自动识别图片中的表格内容，并整理还原为标准表格数据",
+      "description": "自动识别图片或屏幕中的表格内容与行列结构，还原为 Markdown、JSON 或网页表格格式",
       "keywords": [
         "table",
         "ocr_table",
@@ -338,30 +530,36 @@
       "fields": [
         {
           "name": "image",
-          "display_name": "输入表格图像",
-          "intrinsic_type": "FilePicker",
+          "display_name": "包含表格的图像",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "表格图像",
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "包含表格的图片路径"
+          "description": "包含表格的图片路径（留空默认截取全屏）"
         },
         {
           "name": "output_format",
-          "display_name": "输出格式",
-          "intrinsic_type": "string",
-          "default_type": "string",
+          "display_name": "导出表格格式",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "TableOutputFormat",
+          "group": "输出设置",
           "default_value": "markdown",
           "presets": [
             "markdown",
             "json",
             "html"
           ],
-          "description": "表格提取结果的数据组织格式"
+          "description": "表格数据的导出格式"
         },
         {
           "name": "score_threshold",
-          "display_name": "置信度阈值",
-          "intrinsic_type": "real",
+          "display_name": "最低识别准确度",
+          "intrinsic_type": "Real",
+          "group": "高级门限",
+          "is_advanced": true,
           "default_type": "real",
           "default_value": "0.5",
           "presets": [
@@ -369,168 +567,78 @@
             "0.5",
             "0.7"
           ],
-          "description": "单元格文字与边界预测置信度门限"
+          "description": "单元格文字识别的最低准确度要求"
         }
       ],
-      "output_type": "string"
-    },
-    {
-      "tag": "BarcodeRecognition",
-      "display_name": "增强型条码二维码识别 (BarcodeRecognition)",
-      "icon": "📷",
-      "platforms": "All",
-      "description": "识别图片或屏幕上的二维码与条形码，即使模糊或倾斜也能精准扫码",
-      "keywords": [
-        "barcode",
-        "qr",
-        "qrcode",
-        "条形码",
-        "二维码",
-        "扫码识别"
-      ],
-      "fields": [
-        {
-          "name": "image",
-          "display_name": "输入图像",
-          "intrinsic_type": "FilePicker",
-          "default_type": "string",
-          "default_value": "",
-          "presets": [],
-          "description": "包含一维码或二维码的图像文件路径"
-        },
-        {
-          "name": "barcode_format",
-          "display_name": "目标码制",
-          "intrinsic_type": "string",
-          "default_type": "string",
-          "default_value": "auto",
-          "presets": [
-            "auto",
-            "qr_code",
-            "code_128",
-            "ean_13",
-            "data_matrix"
-          ],
-          "description": "指定扫码类型或由引擎自动检测"
-        },
-        {
-          "name": "high_precision",
-          "display_name": "深度学习高精度模式",
-          "intrinsic_type": "boolean",
-          "default_type": "boolean",
-          "default_value": "true",
-          "presets": [
-            "true",
-            "false"
-          ],
-          "description": "开启后将调用 CNN 定位与超分增强，极大改善模糊与畸变识别率"
-        }
-      ],
-      "output_type": "string"
-    },
-    {
-      "tag": "BarcodeGenerate",
-      "display_name": "条码与二维码生成 (BarcodeGenerate)",
-      "icon": "🏷️",
-      "platforms": "All",
-      "description": "根据输入的文字或网址生成条形码或二维码图片",
-      "keywords": [
-        "barcode_generate",
-        "qr_generate",
-        "生成二维码",
-        "生成条码",
-        "条码制作"
-      ],
-      "fields": [
-        {
-          "name": "content",
-          "display_name": "编码内容",
-          "intrinsic_type": "string",
-          "default_type": "string",
-          "default_value": "",
-          "presets": [],
-          "description": "要写入二维码或条形码的文本/链接信息"
-        },
-        {
-          "name": "barcode_format",
-          "display_name": "生成码制",
-          "intrinsic_type": "string",
-          "default_type": "string",
-          "default_value": "qr_code",
-          "presets": [
-            "qr_code",
-            "code_128",
-            "ean_13"
-          ],
-          "description": "要生成的码制格式"
-        },
-        {
-          "name": "output_path",
-          "display_name": "保存图片路径",
-          "intrinsic_type": "FilePicker",
-          "default_type": "string",
-          "default_value": "",
-          "presets": [],
-          "description": "生成的 PNG/JPG 图片保存位置"
-        },
-        {
-          "name": "width",
-          "display_name": "宽度(像素)",
-          "intrinsic_type": "number",
-          "default_type": "number",
-          "default_value": "300",
-          "presets": [
-            "200",
-            "300",
-            "500"
-          ],
-          "description": "生成图像的像素宽度"
-        },
-        {
-          "name": "height",
-          "display_name": "高度(像素)",
-          "intrinsic_type": "number",
-          "default_type": "number",
-          "default_value": "300",
-          "presets": [
-            "100",
-            "200",
-            "300"
-          ],
-          "description": "生成图像的像素高度"
-        }
-      ],
-      "output_type": "string"
+      "output_type": "string",
+      "aliases": [
+        "提取图片中的表格",
+        "表格结构提取",
+        "表格文字识别",
+        "识别提取表格",
+        "表格转Markdown",
+        "单元格解析",
+        "提取圖片中的表格",
+        "表格結構提取",
+        "表格文字識別",
+        "識別提取表格",
+        "表格轉Markdown",
+        "單元格解析",
+        "ocr table extraction",
+        "extract table structure",
+        "recognize table",
+        "table to markdown",
+        "cell parser",
+        "表構造抽出",
+        "表OCR認識",
+        "テーブル文字認識",
+        "表からMarkdown変換",
+        "표 구조 추출",
+        "표 OCR 인식",
+        "테이블 데이터 추출",
+        "표 마크다운 변환",
+        "Tabellenerkennung",
+        "Tabellenstruktur extrahieren",
+        "Tabelle zu Markdown",
+        "extraction de tableau OCR",
+        "reconnaissance de structure de tableau",
+        "tableau en markdown"
+      ]
     },
     {
       "tag": "Florence2",
-      "display_name": "多模态视觉定位与解析 (Florence2)",
+      "display_name": "AI 描述找图与画面理解",
       "icon": "👁️",
       "platforms": "All",
-      "description": "通过自然语言描述智能寻找屏幕上的按钮或图标位置，支持画面智能分析",
+      "description": "用日常语言描述想找的按钮、图标或物体，自动在画面中定位坐标，或让 AI 看图说话",
       "keywords": [
-        "florence",
-        "florence2",
         "vlm",
         "grounding",
         "意图定位",
-        "视觉大模型"
+        "视觉大模型",
+        "描述找图",
+        "画面理解"
       ],
       "fields": [
         {
           "name": "image",
-          "display_name": "输入图像",
-          "intrinsic_type": "FilePicker",
+          "display_name": "待分析图像",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "输入与任务",
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "待进行多模态分析的图片路径或屏幕截屏"
+          "description": "待分析的图片路径或屏幕截图（留空默认截取全屏）"
         },
         {
           "name": "task_type",
-          "display_name": "视觉任务类型",
-          "intrinsic_type": "string",
-          "default_type": "string",
+          "display_name": "识别模式",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "Florence2TaskType",
+          "required": true,
+          "group": "输入与任务",
           "default_value": "caption_to_phrase_grounding",
           "presets": [
             "caption_to_phrase_grounding",
@@ -538,65 +646,105 @@
             "detailed_caption",
             "ocr_with_region"
           ],
-          "description": "选择执行短语定位、目标检测、详细描述或区域 OCR"
+          "description": "选择按描述找元素、全图物体发现、画面文字描述或带位置文字提取"
         },
         {
           "name": "prompt",
-          "display_name": "意图短语 / 提示词",
+          "display_name": "目标描述词",
           "intrinsic_type": "string",
+          "group": "输入与任务",
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "定位元素时的自然语言描述 (例如: '确认支付按钮' 或 '右上角关闭')"
+          "description": "用日常语言描述要找的目标（例如：'确认支付按钮' 或 '右上角关闭图标'）"
         },
         {
           "name": "model_path",
-          "display_name": "Florence-2 ONNX 路径",
-          "intrinsic_type": "FilePicker",
+          "display_name": "自定义模型目录（可选）",
+          "intrinsic_type": "Path",
+          "group": "高级模型",
+          "is_advanced": true,
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "可选自定义 Florence-2 ONNX 模型路径，留空使用内置默认模型"
+          "description": "留空自动使用内置视觉定位模型，也可指定本地自定义模型文件夹"
         }
       ],
-      "output_type": "string"
+      "output_type": "string",
+      "aliases": [
+        "AI描述找图与画面理解",
+        "多模态视觉定位",
+        "视觉大模型",
+        "自然语言找元素",
+        "意图定位",
+        "画面解析",
+        "描述找图",
+        "AI描述找圖與畫面理解",
+        "多模態視覺定位",
+        "視覺大模型",
+        "自然語言找元素",
+        "意圖定位",
+        "畫面解析",
+        "phrase grounding",
+        "multimodal visual locate",
+        "natural language element detection",
+        "マルチモーダル視覚位置特定",
+        "視覚基盤モデル",
+        "自然言語UI検出",
+        "フレーズグラウンディング",
+        "멀티모달 시각적 위치 파악",
+        "시각 대규모 모델",
+        "자연어 기반 요소 검출",
+        "프레이즈 그라운딩",
+        "multimodale visuelle Ortung",
+        "VLM-Erkennung",
+        "Phrasen-Grounding",
+        "visuelle KI",
+        "localisation visuelle multimodale",
+        "détection par langage naturel"
+      ]
     },
     {
       "tag": "ObjectDetection",
-      "display_name": "通用目标检测 (ObjectDetection)",
+      "display_name": "画面物体检测与定位",
       "icon": "🎯",
       "platforms": "All",
-      "description": "自动识别并标出画面中的人物、车辆或常见物体所在位置",
+      "description": "使用训练好的检测模型或内置通用模型，实时识别画面中的多个目标并返回分类与坐标框",
       "keywords": [
         "object_detection",
-        "yolo",
         "bbox",
         "目标检测",
-        "物体识别"
+        "物体识别",
+        "多目标定位"
       ],
       "fields": [
         {
           "name": "image",
-          "display_name": "输入图像",
-          "intrinsic_type": "FilePicker",
+          "display_name": "待检测图像",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "图像与模型",
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "待检测图像路径"
+          "description": "待检测图像路径（留空默认截取全屏）"
         },
         {
           "name": "model",
-          "display_name": "检测模型文件",
-          "intrinsic_type": "FilePicker",
+          "display_name": "检测模型文件（留空使用内置模型）",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "图像与模型",
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "YOLO / ONNX 目标检测模型文件"
+          "description": "选择训练导出的目标检测模型文件，留空则自动使用已下载的内置通用检测模型"
         },
         {
           "name": "confidence",
-          "display_name": "置信度阈值",
-          "intrinsic_type": "real",
+          "display_name": "最低匹配度",
+          "intrinsic_type": "Real",
+          "group": "检测门限",
           "default_type": "real",
           "default_value": "0.5",
           "presets": [
@@ -604,97 +752,1831 @@
             "0.5",
             "0.75"
           ],
-          "description": "候选目标过滤置信度"
+          "description": "过滤低把握度目标的阈值（0.0~1.0）"
         },
         {
           "name": "framework",
-          "display_name": "推理框架",
-          "intrinsic_type": "string",
-          "default_type": "string",
+          "display_name": "运行引擎",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "InferenceFramework",
+          "group": "高级设置",
+          "is_advanced": true,
           "default_value": "onnx",
           "presets": [
             "onnx"
           ],
-          "description": "底层推理执行后端"
+          "description": "底层模型运行引擎"
         },
         {
           "name": "labels",
-          "display_name": "类别标签文件",
-          "intrinsic_type": "FilePicker",
+          "display_name": "自定义类别名单（可选）",
+          "intrinsic_type": "Path",
+          "group": "高级设置",
+          "is_advanced": true,
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "目标类别标签映射文本文件"
+          "description": "每行一个类别名称的文本文件，留空自动读取模型自带类别"
         }
       ],
-      "output_type": "string"
+      "output_type": "string",
+      "aliases": [
+        "画面物体检测与定位",
+        "通用目标检测",
+        "物体识别",
+        "检测边框识别",
+        "物体分类定位",
+        "标出目标",
+        "畫面物體檢測與定位",
+        "通用目標檢測",
+        "物體識別",
+        "檢測邊框識別",
+        "物體分類定位",
+        "標出目標",
+        "object detection",
+        "detect objects",
+        "bounding box prediction",
+        "locate targets",
+        "物体検出",
+        "バウンディングボックス検出",
+        "ターゲット認識",
+        "객체 검출",
+        "바운딩 박스 검출",
+        "대상 위치 파악",
+        "Objekterkennung",
+        "Bounding-Box Vorhersage",
+        "détection d'objets",
+        "détection de boîtes englobantes"
+      ]
     },
     {
       "tag": "ImageClassification",
-      "display_name": "图像通用分类 (ImageClassification)",
+      "display_name": "图像分类与防漏检复核",
       "icon": "🖼️",
       "platforms": "All",
-      "description": "自动分析判断图片所属的类别或场景",
+      "description": "自动判断图片所属类别（如良品/缺陷类型），内置宁可误报、绝不漏检的安全复核策略",
       "keywords": [
         "image",
         "classification",
         "predict",
+        "gatekeeper",
         "图像分类",
-        "模型推理"
+        "类别判断",
+        "防漏检复核",
+        "二检"
       ],
       "fields": [
         {
           "name": "image",
-          "display_name": "输入图像",
-          "intrinsic_type": "FilePicker",
+          "display_name": "待分类图像",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "图像与模型",
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "待分类图像路径"
+          "description": "待判断类别的图片路径"
         },
         {
           "name": "model",
           "display_name": "分类模型文件",
-          "intrinsic_type": "FilePicker",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "图像与模型",
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "ONNX 分类模型文件路径"
+          "description": "训练导出的图像分类模型文件路径"
         },
         {
           "name": "labels",
-          "display_name": "标签列表文件",
-          "intrinsic_type": "FilePicker",
+          "display_name": "类别名称文件（可选）",
+          "intrinsic_type": "Path",
+          "group": "分类设置",
           "default_type": "string",
           "default_value": "",
           "presets": [],
-          "description": "包含分类类别名称的文本文件"
+          "description": "包含各个类别名称的文本文件"
+        },
+        {
+          "name": "classification_results",
+          "display_name": "外部分类结果（可选）",
+          "intrinsic_type": "String",
+          "group": "图像与模型",
+          "default_type": "string",
+          "default_value": "",
+          "presets": [],
+          "description": "直接传入已有的分类概率 JSON 进行防漏检安全复核（留空则使用本地模型分类）"
         },
         {
           "name": "framework",
-          "display_name": "推理框架",
-          "intrinsic_type": "string",
+          "display_name": "运行引擎",
+          "intrinsic_type": "String",
+          "group": "高级设置",
+          "is_advanced": true,
           "default_type": "string",
           "default_value": "onnx",
           "presets": [
             "onnx"
           ],
-          "description": "底层推理执行后端"
+          "description": "底层模型运行引擎"
         },
         {
           "name": "softmax",
-          "display_name": "执行 Softmax",
-          "intrinsic_type": "boolean",
+          "display_name": "自动换算为百分比概率",
+          "intrinsic_type": "Boolean",
+          "group": "高级设置",
+          "is_advanced": true,
           "default_type": "boolean",
           "default_value": "true",
           "presets": [
             "true",
             "false"
           ],
-          "description": "是否对输出 Logits 执行归一化指数"
+          "description": "是否将模型原始得分自动归一化为 0~1 的概率值"
+        },
+        {
+          "name": "enable_asymmetric_gate",
+          "display_name": "启用防漏检安全复核",
+          "intrinsic_type": "Boolean",
+          "group": "防漏检复核规则",
+          "default_type": "boolean",
+          "default_value": "true",
+          "presets": [
+            "true",
+            "false"
+          ],
+          "description": "启用后严格限制缺陷漏检，仅对高把握度良品自动放行"
+        },
+        {
+          "name": "defect_class_name",
+          "display_name": "需严防漏检的类别名称",
+          "intrinsic_type": "String",
+          "group": "防漏检复核规则",
+          "default_type": "string",
+          "default_value": "true_defect",
+          "presets": [
+            "true_defect",
+            "defect"
+          ],
+          "description": "训练样本中代表真实缺陷的类别名称"
+        },
+        {
+          "name": "defect_prob_max_limit",
+          "display_name": "允许放行的最大缺陷概率",
+          "intrinsic_type": "Number",
+          "group": "防漏检复核规则",
+          "default_type": "number",
+          "default_value": "0.01",
+          "presets": [
+            "0.01",
+            "0.02"
+          ],
+          "description": "只要缺陷概率超过该值（如 1%），即禁止自动放行"
+        },
+        {
+          "name": "fp_prob_min_limit",
+          "display_name": "直接放行所需的良品把握度",
+          "intrinsic_type": "Number",
+          "group": "防漏检复核规则",
+          "default_type": "number",
+          "default_value": "0.90",
+          "presets": [
+            "0.90",
+            "0.85"
+          ],
+          "description": "判为良品的概率必须高于此值才允许直接放行"
+        },
+        {
+          "name": "asymmetric_margin",
+          "display_name": "良品与缺陷的最低得分差",
+          "intrinsic_type": "Number",
+          "group": "防漏检复核规则",
+          "default_type": "number",
+          "default_value": "0.85",
+          "presets": [
+            "0.85",
+            "0.80"
+          ],
+          "description": "良品得分减去缺陷得分必须大于等于该安全裕度"
+        },
+        {
+          "name": "sampling_rate_borderline",
+          "display_name": "临界样本抽检比例",
+          "intrinsic_type": "Number",
+          "group": "防漏检复核规则",
+          "default_type": "number",
+          "default_value": "0.05",
+          "presets": [
+            "0.05",
+            "0.10"
+          ],
+          "description": "对处于临界区间的放行样本按比例随机抽检复核"
         }
       ],
-      "output_type": "string"
+      "output_type": "string",
+      "output_variables": [
+        {
+          "name": "top_class",
+          "type": "string",
+          "description": "预测得分最高的类别名称"
+        },
+        {
+          "name": "top_score",
+          "type": "real",
+          "description": "预测最高得分 (0.0~1.0)"
+        },
+        {
+          "name": "classification_results",
+          "type": "string",
+          "description": "格式化的各类别概率 JSON 数组"
+        },
+        {
+          "name": "silent_pass",
+          "type": "boolean",
+          "description": "是否静默放行 (开启网关时有效，true 表示符合白名单放行，false 表示存疑或包含缺陷)"
+        },
+        {
+          "name": "route_to_stage3",
+          "type": "boolean",
+          "description": "是否流转至第三道 PatchCore 开集兜底 (!silent_pass)"
+        },
+        {
+          "name": "sample_reason",
+          "type": "string",
+          "description": "网关判决原因 (passed_whitelist / rejected_high_defect_prob / rejected_insufficient_margin / borderline_random_sampled)"
+        }
+      ],
+      "aliases": [
+        "图像分类与防漏检复核",
+        "图像通用分类",
+        "图片类别识别",
+        "场景分类判断",
+        "防漏检安全复核",
+        "二检分类复核",
+        "圖像分類與防漏檢覆核",
+        "圖像通用分類",
+        "圖片類別識別",
+        "場景分類判斷",
+        "image classification",
+        "classify image",
+        "defect review gatekeeper",
+        "画像分類",
+        "画像カテゴリ判定",
+        "シーン認識",
+        "이미지 분류",
+        "사진 범주 예측",
+        "장면 분류 판별",
+        "Bildklassifizierung",
+        "Bildkategorie erkennen",
+        "Szenenklassifikation",
+        "classification d'images",
+        "prédire catégorie d'image"
+      ]
+    },
+    {
+      "tag": "ZeroShotDetect",
+      "display_name": "AI 词句快速找物体",
+      "icon": "🎯",
+      "platforms": "All",
+      "description": "无需提前准备样本图，直接输入名称或词句即可实时在屏幕中框出对应物体或控件",
+      "keywords": [
+        "zero_shot",
+        "open_vocabulary",
+        "prompt_detect",
+        "AI找物体",
+        "词句找图",
+        "自然语言定位",
+        "免样本检测"
+      ],
+      "fields": [
+        {
+          "name": "image",
+          "display_name": "待查找画面（留空截取当前屏幕）",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "提示与图像",
+          "default_type": "string",
+          "default_value": "",
+          "presets": [],
+          "description": "输入图片路径，留空默认截取当前全屏"
+        },
+        {
+          "name": "prompt",
+          "display_name": "目标名称或描述词",
+          "intrinsic_type": "string",
+          "required": true,
+          "group": "提示与图像",
+          "default_type": "string",
+          "default_value": "红色关闭按钮",
+          "presets": [
+            "红色关闭按钮",
+            "搜索输入框",
+            "购物车图标"
+          ],
+          "description": "输入要查找的物体或控件名称（支持中英文词句）"
+        },
+        {
+          "name": "model_type",
+          "display_name": "识别引擎",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "ZeroShotModelType",
+          "group": "识别规则",
+          "default_value": "Auto",
+          "presets": [
+            "Auto",
+            "YOLOE-26",
+            "MobileSAM",
+            "Florence2-VLM"
+          ],
+          "description": "选择免样本识别引擎（推荐 Auto 自动匹配）"
+        },
+        {
+          "name": "confidence",
+          "display_name": "最低匹配度 (0.0~1.0)",
+          "intrinsic_type": "Real",
+          "group": "识别规则",
+          "default_type": "real",
+          "default_value": "0.35",
+          "presets": [
+            "0.25",
+            "0.35",
+            "0.5"
+          ],
+          "description": "检测判定的最低把握度要求"
+        },
+        {
+          "name": "search_region",
+          "display_name": "限定查找区域 [x, y, w, h]",
+          "intrinsic_type": "string",
+          "group": "高级定位",
+          "is_advanced": true,
+          "default_type": "string",
+          "default_value": "",
+          "presets": [],
+          "description": "仅在指定区域内查找目标"
+        },
+        {
+          "name": "output_path",
+          "display_name": "保存标记结果图（可选）",
+          "intrinsic_type": "Path",
+          "group": "高级定位",
+          "is_advanced": true,
+          "default_type": "string",
+          "default_value": "",
+          "presets": [],
+          "description": "将带有红框标记的检测结果保存为图片"
+        }
+      ],
+      "output_type": "Point",
+      "output_variables": [
+        {
+          "name": "last_vision_status",
+          "type": "boolean",
+          "description": "是否成功找到目标 (true/false)"
+        },
+        {
+          "name": "last_vision_elapsed_ms",
+          "type": "real",
+          "description": "识别耗时 (ms)"
+        },
+        {
+          "name": "last_vision_point",
+          "type": "Point",
+          "description": "匹配目标的中心点坐标"
+        },
+        {
+          "name": "last_vision_points",
+          "type": "List<Point>",
+          "description": "所有符合描述目标的中心点坐标列表"
+        },
+        {
+          "name": "last_vision_rect",
+          "type": "Rect",
+          "description": "匹配目标的外接矩形框"
+        },
+        {
+          "name": "last_vision_rects",
+          "type": "List<Rect>",
+          "description": "所有符合描述目标的外接矩形框列表"
+        },
+        {
+          "name": "last_vision_score",
+          "type": "real",
+          "description": "最高匹配度得分 (0.0~1.0)"
+        },
+        {
+          "name": "last_vision_count",
+          "type": "number",
+          "description": "找到的符合描述的目标数量"
+        }
+      ],
+      "aliases": [
+        "AI词句快速找物体",
+        "词句找物体",
+        "开放词汇检测",
+        "自然语言抠图定位",
+        "无样本视觉定位",
+        "免样本找图",
+        "AI詞句快速找物體",
+        "詞句找物體",
+        "開放詞彙檢測",
+        "自然語言摳圖定位",
+        "無樣本視覺定位",
+        "zero shot detect",
+        "open vocabulary detector",
+        "prompt based grounding",
+        "find object by text",
+        "ゼロショット目標検出",
+        "開放語彙検出",
+        "自然言語UI検出",
+        "プロンプト位置特定",
+        "제로샷 물체 검출",
+        "오픈 보캐블러리 검출",
+        "자연어 UI 위치 파악",
+        "샘플 프리 타겟팅",
+        "Zero-Shot Detektion",
+        "Open-Vocabulary Ortung",
+        "Prompt-basiertes Grounding",
+        "détection Zero-Shot",
+        "positionnement par texte",
+        "découpage par prompt"
+      ]
+    },
+    {
+      "tag": "FeatureAnomalyDetector",
+      "display_name": "⚡ 极速瑕疵初筛",
+      "icon": "🔍",
+      "platforms": "All",
+      "description": "毫秒级快速扫描画面，自动发现划痕、缺损、异物等异常区域，适合高速流水线初筛",
+      "keywords": [
+        "anomaly",
+        "defect",
+        "inspection",
+        "异常检测",
+        "缺陷粗筛",
+        "瑕疵初筛",
+        "良品检测"
+      ],
+      "fields": [
+        {
+          "name": "model",
+          "display_name": "瑕疵检测模型路径",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "模型与图像",
+          "default_type": "Path",
+          "default_value": "",
+          "presets": [],
+          "description": "训练生成的瑕疵检测模型文件路径",
+          "file_filters": [
+            {
+              "display_name": "瑕疵检测模型文件 (*.onnx, *.safetensors)",
+              "extensions": [
+                "onnx",
+                "safetensors"
+              ]
+            },
+            {
+              "display_name": "All Files (*.*)",
+              "extensions": [
+                "*"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "image",
+          "display_name": "待检测图像",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "模型与图像",
+          "default_type": "Path",
+          "default_value": "screen",
+          "presets": [
+            "screen"
+          ],
+          "description": "输入图片文件路径或直接填 screen 截取屏幕",
+          "file_filters": [
+            {
+              "display_name": "Image Files (*.png, *.jpg, *.jpeg, *.bmp, *.webp)",
+              "extensions": [
+                "png",
+                "jpg",
+                "jpeg",
+                "bmp",
+                "webp"
+              ]
+            },
+            {
+              "display_name": "All Files (*.*)",
+              "extensions": [
+                "*"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "defect_threshold",
+          "display_name": "瑕疵判定阈值",
+          "intrinsic_type": "Real",
+          "group": "异常判定",
+          "default_type": "Real",
+          "default_value": "0.35",
+          "presets": [
+            "0.35",
+            "0.50",
+            "0.70"
+          ],
+          "description": "超过该异常得分即判定为存在瑕疵（0.0~1.0）"
+        },
+        {
+          "name": "colormap",
+          "display_name": "热力图配色",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "ColormapType",
+          "group": "测试参数",
+          "is_advanced": true,
+          "default_value": "jet",
+          "presets": [
+            "jet",
+            "viridis"
+          ],
+          "description": "异常区域可视化热力图的颜色风格"
+        },
+        {
+          "name": "heatmap_alpha",
+          "display_name": "热力图叠加透明度",
+          "intrinsic_type": "Real",
+          "group": "测试参数",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.5",
+          "presets": [
+            "0.3",
+            "0.5",
+            "0.7"
+          ],
+          "description": "异常热力图与原图的叠加透明比例（0.0~1.0）"
+        },
+        {
+          "name": "enable_tiled",
+          "display_name": "大图分块检测",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "TiledInspectionMode",
+          "group": "分块检测",
+          "is_advanced": true,
+          "default_value": "auto",
+          "presets": [
+            "auto",
+            "enabled",
+            "disabled"
+          ],
+          "description": "高分辨率大图自动分块扫描以看清微小瑕疵"
+        },
+        {
+          "name": "overlap_ratio",
+          "display_name": "分块重叠比例",
+          "intrinsic_type": "Real",
+          "group": "分块检测",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.25",
+          "presets": [
+            "0.15",
+            "0.25",
+            "0.35"
+          ],
+          "description": "相邻分块的重叠比例（0.0~0.5，防止分块接缝处漏检）"
+        },
+        {
+          "name": "mm_per_pixel",
+          "display_name": "像素物理尺寸 (mm/px)",
+          "intrinsic_type": "Real",
+          "group": "分块检测",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.025",
+          "presets": [
+            "0.010",
+            "0.025",
+            "0.050"
+          ],
+          "description": "单个像素对应的实际毫米尺寸（用于换算瑕疵实际面积）"
+        },
+        {
+          "name": "mask",
+          "display_name": "忽略区域遮罩图（可选）",
+          "intrinsic_type": "Path",
+          "group": "异常判定",
+          "default_type": "Path",
+          "default_value": "",
+          "presets": [],
+          "description": "黑白遮罩图片（黑色区域不参与瑕疵检测）",
+          "file_filters": [
+            {
+              "display_name": "Mask Image Files (*.png, *.bmp, *.jpg)",
+              "extensions": [
+                "png",
+                "bmp",
+                "jpg"
+              ]
+            },
+            {
+              "display_name": "All Files (*.*)",
+              "extensions": [
+                "*"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "noise_floor",
+          "display_name": "轻微噪点过滤",
+          "intrinsic_type": "Real",
+          "group": "高级校准",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.05",
+          "presets": [
+            "0.05",
+            "0.10"
+          ],
+          "description": "低于此数值的轻微背景波动将被直接忽略"
+        },
+        {
+          "name": "s_min",
+          "display_name": "正常基准下限",
+          "intrinsic_type": "Real",
+          "group": "高级校准",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.0",
+          "presets": [
+            "0.0"
+          ],
+          "description": "良品自动标定的正常得分下限"
+        },
+        {
+          "name": "s_max",
+          "display_name": "正常基准上限",
+          "intrinsic_type": "Real",
+          "group": "高级校准",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "1.0",
+          "presets": [
+            "1.0"
+          ],
+          "description": "良品自动标定的正常得分上限"
+        },
+        {
+          "name": "max_patches",
+          "display_name": "最多检出数量限制",
+          "intrinsic_type": "Integer",
+          "group": "高级限制",
+          "is_advanced": true,
+          "default_type": "Integer",
+          "default_value": "100",
+          "presets": [
+            "50",
+            "100",
+            "200"
+          ],
+          "description": "单张画面最多输出的瑕疵区域数量上限"
+        },
+        {
+          "name": "min_area",
+          "display_name": "最小瑕疵面积（像素）",
+          "intrinsic_type": "Integer",
+          "group": "高级限制",
+          "is_advanced": true,
+          "default_type": "Integer",
+          "default_value": "4",
+          "presets": [
+            "4",
+            "10",
+            "25"
+          ],
+          "description": "小于该像素面积的微小杂点将被自动过滤"
+        },
+        {
+          "name": "input_size",
+          "display_name": "检测图像尺寸",
+          "intrinsic_type": "Integer",
+          "group": "高级限制",
+          "is_advanced": true,
+          "default_type": "Integer",
+          "default_value": "256",
+          "presets": [
+            "256",
+            "384"
+          ],
+          "description": "模型检测时的输入分辨率尺寸"
+        },
+        {
+          "name": "ep_preference",
+          "display_name": "运行硬件加速",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "EpPreference",
+          "group": "高级限制",
+          "is_advanced": true,
+          "default_value": "auto",
+          "presets": [
+            "auto",
+            "tensorrt",
+            "openvino",
+            "cpu"
+          ],
+          "description": "选择显卡加速或处理器运行"
+        }
+      ],
+      "header_toolbar": [
+        {
+          "id": "import_calibration_manifest",
+          "icon": "📥",
+          "label": "导入标定参数",
+          "tooltip": "选择训练生成的伴生标定配置文件 (.json)，一键同步基准范围与推荐判定阈值"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "last_vision_status",
+          "type": "number",
+          "description": "标准视觉状态码 (0=合格良品, 1=超差缺陷)"
+        },
+        {
+          "name": "last_vision_score",
+          "type": "real",
+          "description": "标准视觉置信度/峰值异常得分 (0.0~1.0)"
+        },
+        {
+          "name": "last_vision_count",
+          "type": "number",
+          "description": "标准视觉检出缺陷数量"
+        },
+        {
+          "name": "last_vision_elapsed_ms",
+          "type": "real",
+          "description": "标准视觉算子耗时 (毫秒)"
+        },
+        {
+          "name": "last_vision_rects",
+          "type": "string",
+          "description": "标准视觉缺陷矩形边界列表 JSON 字符串 [[x, y, w, h], ...]"
+        },
+        {
+          "name": "last_vision_grade",
+          "type": "string",
+          "description": "工件品质等级: Class A (Pass) / Class B (Warning) / Class C (Reject)"
+        },
+        {
+          "name": "last_vision_plc_reject",
+          "type": "number",
+          "description": "PLC 硬件剔废触发信号 (0=放行通过, 1=气缸剔除)"
+        },
+        {
+          "name": "k_mm_per_px",
+          "type": "real",
+          "description": "光学标定比例 (毫米/像素)"
+        },
+        {
+          "name": "is_defective",
+          "type": "boolean",
+          "description": "是否存在异常缺陷"
+        },
+        {
+          "name": "patch_count",
+          "type": "number",
+          "description": "检测到的缺陷数量"
+        },
+        {
+          "name": "max_anomaly_score",
+          "type": "real",
+          "description": "全图最大异常置信度得分 (0.0~1.0)"
+        },
+        {
+          "name": "mean_anomaly_score",
+          "type": "real",
+          "description": "全图平均异常得分"
+        },
+        {
+          "name": "defects_json",
+          "type": "string",
+          "description": "所有缺陷详细信息的 JSON 序列化字符串"
+        },
+        {
+          "name": "first_rect",
+          "type": "string",
+          "description": "首个缺陷区域矩形坐标 [x, y, w, h]"
+        },
+        {
+          "name": "first_center_x",
+          "type": "real",
+          "description": "首个缺陷质心 X 坐标"
+        },
+        {
+          "name": "first_center_y",
+          "type": "real",
+          "description": "首个缺陷质心 Y 坐标"
+        },
+        {
+          "name": "first_score",
+          "type": "real",
+          "description": "首个缺陷峰值异常得分"
+        }
+      ],
+      "aliases": [
+        "极速瑕疵初筛",
+        "特征异常粗筛",
+        "无监督异常检测",
+        "缺陷定位检测",
+        "瑕疵检测",
+        "feature anomaly detector",
+        "fast defect screening",
+        "unsupervised defect detector",
+        "特徴異常検出",
+        "欠陥スクリーニング",
+        "이상 탐지",
+        "결함 검출"
+      ]
+    },
+    {
+      "tag": "PatchCoreAnomalyDetector",
+      "display_name": "📦 少样本瑕疵检测",
+      "description": "仅需少量良品样本特征库即可高精度检出表面瑕疵，支持细微划痕与局部异常定位",
+      "category": "ai",
+      "version": 1,
+      "requires_admin": false,
+      "inputs": [
+        {
+          "name": "memory_bank",
+          "display_name": "良品特征库或模型路径",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "模型与图像",
+          "default_type": "Path",
+          "default_value": "",
+          "presets": [],
+          "description": "选择训练生成的良品特征库目录或模型文件",
+          "file_filters": [
+            {
+              "display_name": "瑕疵特征库或模型文件 (*.onnx, *.safetensors)",
+              "extensions": [
+                "onnx",
+                "safetensors"
+              ]
+            },
+            {
+              "display_name": "All Files (*.*)",
+              "extensions": [
+                "*"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "backbone_model",
+          "display_name": "特征提取模型（可选）",
+          "intrinsic_type": "Path",
+          "required": false,
+          "group": "模型与图像",
+          "default_type": "Path",
+          "default_value": "",
+          "presets": [],
+          "description": "留空自动使用内置特征提取模型，也可指定自定义模型文件",
+          "file_filters": [
+            {
+              "display_name": "特征提取模型文件 (*.onnx, *.safetensors)",
+              "extensions": [
+                "onnx",
+                "safetensors"
+              ]
+            },
+            {
+              "display_name": "All Files (*.*)",
+              "extensions": [
+                "*"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "image",
+          "display_name": "待检测图像",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "模型与图像",
+          "default_type": "Path",
+          "default_value": "screen",
+          "presets": [
+            "screen"
+          ],
+          "description": "输入图片文件路径或直接填 screen 截取屏幕",
+          "file_filters": [
+            {
+              "display_name": "Image Files (*.png, *.jpg, *.jpeg, *.bmp, *.webp)",
+              "extensions": [
+                "png",
+                "jpg",
+                "jpeg",
+                "bmp",
+                "webp"
+              ]
+            },
+            {
+              "display_name": "All Files (*.*)",
+              "extensions": [
+                "*"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "neighbors_k",
+          "display_name": "特征对比参考数",
+          "intrinsic_type": "Integer",
+          "group": "对比参数",
+          "default_type": "Integer",
+          "default_value": "9",
+          "presets": [
+            "1",
+            "5",
+            "9",
+            "15"
+          ],
+          "description": "与良品库比对时参考的相近特征数量（默认 9）"
+        },
+        {
+          "name": "defect_threshold",
+          "display_name": "瑕疵判定阈值",
+          "intrinsic_type": "Real",
+          "group": "异常判定",
+          "default_type": "Real",
+          "default_value": "0.35",
+          "presets": [
+            "0.35",
+            "0.50",
+            "0.70"
+          ],
+          "description": "超过该异常得分即判定为存在瑕疵（0.0~1.0）"
+        },
+        {
+          "name": "colormap",
+          "display_name": "热力图配色",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "ColormapType",
+          "group": "测试参数",
+          "is_advanced": true,
+          "default_value": "jet",
+          "presets": [
+            "jet",
+            "viridis"
+          ],
+          "description": "异常区域可视化热力图的颜色风格"
+        },
+        {
+          "name": "heatmap_alpha",
+          "display_name": "热力图叠加透明度",
+          "intrinsic_type": "Real",
+          "group": "测试参数",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.5",
+          "presets": [
+            "0.3",
+            "0.5",
+            "0.7"
+          ],
+          "description": "异常热力图与原图的叠加透明比例（0.0~1.0）"
+        },
+        {
+          "name": "enable_tiled",
+          "display_name": "大图分块检测",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "TiledInspectionMode",
+          "group": "分块检测",
+          "is_advanced": true,
+          "default_value": "auto",
+          "presets": [
+            "auto",
+            "enabled",
+            "disabled"
+          ],
+          "description": "高分辨率大图自动分块扫描以看清微小瑕疵"
+        },
+        {
+          "name": "overlap_ratio",
+          "display_name": "分块重叠比例",
+          "intrinsic_type": "Real",
+          "group": "分块检测",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.25",
+          "presets": [
+            "0.15",
+            "0.25",
+            "0.35"
+          ],
+          "description": "相邻分块的重叠比例（0.0~0.5，防止分块接缝处漏检）"
+        },
+        {
+          "name": "mm_per_pixel",
+          "display_name": "像素物理尺寸 (mm/px)",
+          "intrinsic_type": "Real",
+          "group": "分块检测",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.025",
+          "presets": [
+            "0.010",
+            "0.025",
+            "0.050"
+          ],
+          "description": "单个像素对应的实际毫米尺寸（用于换算瑕疵实际面积）"
+        },
+        {
+          "name": "mask",
+          "display_name": "忽略区域遮罩图（可选）",
+          "intrinsic_type": "Path",
+          "group": "异常判定",
+          "default_type": "Path",
+          "default_value": "",
+          "presets": [],
+          "description": "黑白遮罩图片（黑色区域不参与瑕疵检测）",
+          "file_filters": [
+            {
+              "display_name": "Image Files (*.png, *.jpg, *.jpeg, *.bmp, *.webp)",
+              "extensions": [
+                "png",
+                "jpg",
+                "jpeg",
+                "bmp",
+                "webp"
+              ]
+            },
+            {
+              "display_name": "All Files (*.*)",
+              "extensions": [
+                "*"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "noise_floor",
+          "display_name": "轻微噪点过滤",
+          "intrinsic_type": "Real",
+          "group": "高级校准",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.05",
+          "presets": [
+            "0.05",
+            "0.10"
+          ],
+          "description": "低于此数值的轻微背景波动将被直接忽略"
+        },
+        {
+          "name": "s_min",
+          "display_name": "正常基准下限",
+          "intrinsic_type": "Real",
+          "group": "高级校准",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.0",
+          "presets": [
+            "0.0"
+          ],
+          "description": "良品自动标定的正常得分下限"
+        },
+        {
+          "name": "s_max",
+          "display_name": "正常基准上限",
+          "intrinsic_type": "Real",
+          "group": "高级校准",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "1.0",
+          "presets": [
+            "1.0"
+          ],
+          "description": "良品自动标定的正常得分上限"
+        },
+        {
+          "name": "max_patches",
+          "display_name": "最多检出数量限制",
+          "intrinsic_type": "Integer",
+          "group": "高级限制",
+          "is_advanced": true,
+          "default_type": "Integer",
+          "default_value": "100",
+          "presets": [
+            "50",
+            "100",
+            "200"
+          ],
+          "description": "单张画面最多输出的瑕疵区域数量上限"
+        },
+        {
+          "name": "min_area",
+          "display_name": "最小瑕疵面积（像素）",
+          "intrinsic_type": "Integer",
+          "group": "高级限制",
+          "is_advanced": true,
+          "default_type": "Integer",
+          "default_value": "4",
+          "presets": [
+            "4",
+            "10",
+            "25"
+          ],
+          "description": "小于该像素面积的微小杂点将被自动过滤"
+        },
+        {
+          "name": "input_size",
+          "display_name": "检测图像尺寸",
+          "intrinsic_type": "Integer",
+          "group": "高级限制",
+          "is_advanced": true,
+          "default_type": "Integer",
+          "default_value": "256",
+          "presets": [
+            "256",
+            "384"
+          ],
+          "description": "模型检测时的输入分辨率尺寸"
+        },
+        {
+          "name": "ep_preference",
+          "display_name": "运行硬件加速",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "EpPreference",
+          "group": "高级限制",
+          "is_advanced": true,
+          "default_value": "auto",
+          "presets": [
+            "auto",
+            "tensorrt",
+            "openvino",
+            "cpu"
+          ],
+          "description": "选择显卡加速或处理器运行"
+        }
+      ],
+      "header_toolbar": [
+        {
+          "id": "import_calibration_manifest",
+          "icon": "📥",
+          "label": "导入标定参数",
+          "tooltip": "选择特征库目录下的标定配置文件 (.json)，一键同步基准范围与推荐判定阈值"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "is_defective",
+          "type": "boolean",
+          "description": "是否存在异常缺陷"
+        },
+        {
+          "name": "patch_count",
+          "type": "number",
+          "description": "检测到的缺陷数量"
+        },
+        {
+          "name": "max_anomaly_score",
+          "type": "real",
+          "description": "全图最大异常置信度得分 (0.0~1.0)"
+        },
+        {
+          "name": "defects_json",
+          "type": "string",
+          "description": "所有缺陷详细信息的 JSON 序列化字符串"
+        }
+      ],
+      "keywords": [
+        "defect",
+        "inspection",
+        "异常检测",
+        "少样本检测",
+        "特征库对比",
+        "瑕疵定位"
+      ],
+      "aliases": [
+        "少样本瑕疵检测",
+        "特征库缺陷定位",
+        "高精无监督检测",
+        "良品特征比对",
+        "few shot anomaly detector",
+        "feature bank anomaly",
+        "defect detector",
+        "少数サンプル異常検出",
+        "欠陥位置特定",
+        "소수 샘플 이상 탐지"
+      ]
+    },
+    {
+      "tag": "RD4ADAnomalyDetector",
+      "display_name": "🎯 精细纹理瑕疵检测",
+      "description": "针对复杂背景纹理（如织物、金属拉丝、精密切面），通过深度特征还原对比检出微小瑕疵",
+      "category": "ai",
+      "version": 1,
+      "requires_admin": false,
+      "inputs": [
+        {
+          "name": "model",
+          "display_name": "瑕疵检测模型路径",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "模型与图像",
+          "default_type": "Path",
+          "default_value": "",
+          "presets": [],
+          "description": "选择训练生成的精细纹理瑕疵检测模型文件或目录"
+        },
+        {
+          "name": "image",
+          "display_name": "待检测图像",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "模型与图像",
+          "default_type": "Path",
+          "default_value": "screen",
+          "presets": [
+            "screen"
+          ],
+          "description": "输入图片文件路径或直接填 screen 截取屏幕"
+        },
+        {
+          "name": "defect_threshold",
+          "display_name": "瑕疵判定阈值",
+          "intrinsic_type": "Real",
+          "group": "异常判定",
+          "default_type": "Real",
+          "default_value": "0.35",
+          "presets": [
+            "0.35",
+            "0.50",
+            "0.70"
+          ],
+          "description": "超过该异常得分即判定为存在瑕疵（0.0~1.0）"
+        },
+        {
+          "name": "colormap",
+          "display_name": "热力图配色",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "ColormapType",
+          "group": "测试参数",
+          "is_advanced": true,
+          "default_value": "jet",
+          "presets": [
+            "jet",
+            "viridis"
+          ],
+          "description": "异常区域可视化热力图的颜色风格"
+        },
+        {
+          "name": "heatmap_alpha",
+          "display_name": "热力图叠加透明度",
+          "intrinsic_type": "Real",
+          "group": "测试参数",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.5",
+          "presets": [
+            "0.3",
+            "0.5",
+            "0.7"
+          ],
+          "description": "异常热力图与原图的叠加透明比例（0.0~1.0）"
+        },
+        {
+          "name": "enable_tiled",
+          "display_name": "大图分块检测",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "TiledInspectionMode",
+          "group": "分块检测",
+          "is_advanced": true,
+          "default_value": "auto",
+          "presets": [
+            "auto",
+            "enabled",
+            "disabled"
+          ],
+          "description": "高分辨率大图自动分块扫描以看清微小瑕疵"
+        },
+        {
+          "name": "overlap_ratio",
+          "display_name": "分块重叠比例",
+          "intrinsic_type": "Real",
+          "group": "分块检测",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.25",
+          "presets": [
+            "0.15",
+            "0.25",
+            "0.35"
+          ],
+          "description": "相邻分块的重叠比例（0.0~0.5，防止分块接缝处漏检）"
+        },
+        {
+          "name": "mm_per_pixel",
+          "display_name": "像素物理尺寸 (mm/px)",
+          "intrinsic_type": "Real",
+          "group": "分块检测",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.025",
+          "presets": [
+            "0.010",
+            "0.025",
+            "0.050"
+          ],
+          "description": "单个像素对应的实际毫米尺寸（用于换算瑕疵实际面积）"
+        },
+        {
+          "name": "mask",
+          "display_name": "忽略区域遮罩图（可选）",
+          "intrinsic_type": "Path",
+          "group": "异常判定",
+          "default_type": "Path",
+          "default_value": "",
+          "presets": [],
+          "description": "黑白遮罩图片（黑色区域不参与瑕疵检测）",
+          "file_filters": [
+            {
+              "display_name": "Image Files (*.png, *.jpg, *.jpeg, *.bmp, *.webp)",
+              "extensions": [
+                "png",
+                "jpg",
+                "jpeg",
+                "bmp",
+                "webp"
+              ]
+            },
+            {
+              "display_name": "All Files (*.*)",
+              "extensions": [
+                "*"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "noise_floor",
+          "display_name": "轻微噪点过滤",
+          "intrinsic_type": "Real",
+          "group": "高级校准",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.05",
+          "presets": [
+            "0.05",
+            "0.10"
+          ],
+          "description": "低于此数值的轻微背景波动将被直接忽略"
+        },
+        {
+          "name": "s_min",
+          "display_name": "正常基准下限",
+          "intrinsic_type": "Real",
+          "group": "高级校准",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "0.0",
+          "presets": [
+            "0.0"
+          ],
+          "description": "良品自动标定的正常得分下限"
+        },
+        {
+          "name": "s_max",
+          "display_name": "正常基准上限",
+          "intrinsic_type": "Real",
+          "group": "高级校准",
+          "is_advanced": true,
+          "default_type": "Real",
+          "default_value": "1.0",
+          "presets": [
+            "1.0"
+          ],
+          "description": "良品自动标定的正常得分上限"
+        },
+        {
+          "name": "max_patches",
+          "display_name": "最多检出数量限制",
+          "intrinsic_type": "Integer",
+          "group": "高级限制",
+          "is_advanced": true,
+          "default_type": "Integer",
+          "default_value": "100",
+          "presets": [
+            "50",
+            "100",
+            "200"
+          ],
+          "description": "单张画面最多输出的瑕疵区域数量上限"
+        },
+        {
+          "name": "min_area",
+          "display_name": "最小瑕疵面积（像素）",
+          "intrinsic_type": "Integer",
+          "group": "高级限制",
+          "is_advanced": true,
+          "default_type": "Integer",
+          "default_value": "4",
+          "presets": [
+            "4",
+            "10",
+            "25"
+          ],
+          "description": "小于该像素面积的微小杂点将被自动过滤"
+        },
+        {
+          "name": "input_size",
+          "display_name": "检测图像尺寸",
+          "intrinsic_type": "Integer",
+          "group": "高级限制",
+          "is_advanced": true,
+          "default_type": "Integer",
+          "default_value": "256",
+          "presets": [
+            "256",
+            "384"
+          ],
+          "description": "模型检测时的输入分辨率尺寸"
+        },
+        {
+          "name": "ep_preference",
+          "display_name": "运行硬件加速",
+          "intrinsic_type": "Enum",
+          "default_type": "Enum",
+          "enum_type": "EpPreference",
+          "group": "高级限制",
+          "is_advanced": true,
+          "default_value": "auto",
+          "presets": [
+            "auto",
+            "tensorrt",
+            "openvino",
+            "cpu"
+          ],
+          "description": "选择显卡加速或处理器运行"
+        }
+      ],
+      "header_toolbar": [
+        {
+          "id": "import_calibration_manifest",
+          "icon": "📥",
+          "label": "导入标定参数",
+          "tooltip": "选择训练生成的伴生标定配置文件 (.json)，一键同步基准范围与推荐判定阈值"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "is_defective",
+          "type": "boolean",
+          "description": "是否存在异常缺陷"
+        },
+        {
+          "name": "patch_count",
+          "type": "number",
+          "description": "检测到的缺陷数量"
+        },
+        {
+          "name": "max_anomaly_score",
+          "type": "real",
+          "description": "全图最大异常置信度得分 (0.0~1.0)"
+        }
+      ],
+      "keywords": [
+        "defect",
+        "inspection",
+        "异常检测",
+        "复杂纹理",
+        "精细瑕疵检测",
+        "微小缺陷"
+      ],
+      "aliases": [
+        "精细纹理瑕疵检测",
+        "复杂纹理缺陷检测",
+        "深度特征复原检测",
+        "微小瑕疵检测",
+        "fine texture anomaly detector",
+        "complex texture defect inspection",
+        "微細テクスチャ欠陥検出",
+        "미세 텍스처 결함 탐지"
+      ]
+    },
+    {
+      "tag": "AnomalyRoiExtractor",
+      "display_name": "✂️ 瑕疵区域智能裁切",
+      "icon": "✂️",
+      "platforms": "All",
+      "description": "根据初筛发现的疑似瑕疵位置，自动从高清原图中裁切出局部细节图，供二次复核使用",
+      "keywords": [
+        "anomaly",
+        "roi",
+        "crop",
+        "patch",
+        "瑕疵裁切",
+        "异常候选",
+        "局部放大",
+        "二次复核"
+      ],
+      "output_type": "Image",
+      "fields": [
+        {
+          "name": "source_image",
+          "display_name": "高清原图",
+          "intrinsic_type": "Image",
+          "required": false,
+          "group": "输入与数据源",
+          "default_type": "String",
+          "default_value": "",
+          "presets": [
+            "${FeatureAnomalyDetector_1.source_image}",
+            "${last_image}"
+          ],
+          "description": "待裁切的高清原图路径或前置图像变量（留空默认获取最近图像）"
+        },
+        {
+          "name": "anomaly_result",
+          "display_name": "初筛检测结果",
+          "intrinsic_type": "AnomalyResult",
+          "required": false,
+          "group": "输入与数据源",
+          "default_type": "String",
+          "default_value": "${FeatureAnomalyDetector_1}",
+          "presets": [
+            "${FeatureAnomalyDetector_1}",
+            "${last_anomaly_result}"
+          ],
+          "description": "前置初筛动作输出的检测结果变量引用"
+        },
+        {
+          "name": "selection_mode",
+          "display_name": "提取方式",
+          "intrinsic_type": "Enum",
+          "enum_type": "AnomalyRoiSelectionMode",
+          "required": false,
+          "group": "裁切与几何",
+          "default_type": "Enum",
+          "default_value": "First",
+          "presets": [
+            "First",
+            "MaxScore",
+            "All"
+          ],
+          "description": "First: 提取第一个疑似瑕疵; MaxScore: 提取最明显的疑似瑕疵; All: 逐个提取全部疑似瑕疵并循环复核"
+        },
+        {
+          "name": "context_margin_ratio",
+          "display_name": "周边留白比例",
+          "intrinsic_type": "Real",
+          "required": false,
+          "group": "裁切与几何",
+          "default_type": "Real",
+          "default_value": "0.4",
+          "presets": [
+            "0.2",
+            "0.4",
+            "0.6"
+          ],
+          "description": "裁切时向四周额外保留的背景比例（0.4 表示四周多留 40% 背景便于对比）"
+        },
+        {
+          "name": "target_size",
+          "display_name": "裁切输出尺寸（像素）",
+          "intrinsic_type": "Integer",
+          "required": false,
+          "group": "裁切与几何",
+          "default_type": "Integer",
+          "default_value": "256",
+          "presets": [
+            "224",
+            "256",
+            "384"
+          ],
+          "description": "输出的局部细节图边长尺寸（默认 256 像素）"
+        },
+        {
+          "name": "denoise_filter",
+          "display_name": "边缘保真降噪",
+          "intrinsic_type": "Enum",
+          "enum_type": "DenoiseFilterType",
+          "required": false,
+          "group": "图像优化",
+          "default_type": "Enum",
+          "default_value": "none",
+          "presets": [
+            "none",
+            "guided"
+          ],
+          "description": "guided: 平滑细微噪点同时保持划痕边缘清晰; none: 保持原样"
+        },
+        {
+          "name": "callback_subflow",
+          "display_name": "逐个复核子流程（可选）",
+          "intrinsic_type": "String",
+          "required": false,
+          "group": "流程与回调",
+          "default_type": "String",
+          "default_value": "",
+          "presets": [
+            "",
+            "subflow_patch_inspect",
+            "subflow_verify"
+          ],
+          "description": "当提取方式为 All 时，对每个裁切出的局部图自动调用的子流程名称"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "last_image",
+          "type": "Image",
+          "description": "裁切出的标准正方形局部细节图"
+        }
+      ],
+      "aliases": [
+        "瑕疵区域智能裁切",
+        "异常候选区提取",
+        "缺陷局部裁切",
+        "二检预处理通道",
+        "ROI自适应切片",
+        "anomaly roi extractor",
+        "patch extractor",
+        "defect region cropper"
+      ]
+    },
+    {
+      "tag": "McpCallTool",
+      "display_name": "🔌 外部扩展工具调用 (MCP)",
+      "icon": "🔌",
+      "platforms": "All",
+      "description": "连接并调用兼容 MCP 协议的外部工具或扩展服务（支持本地进程与远程服务连接）",
+      "keywords": [
+        "mcp",
+        "model_context_protocol",
+        "json_rpc",
+        "tool_call",
+        "headless_browser",
+        "MCP调用",
+        "外部工具"
+      ],
+      "output_type": "String",
+      "fields": [
+        {
+          "name": "mcp_config",
+          "display_name": "MCP 配置 (路径或 JSON)",
+          "intrinsic_type": "Path",
+          "required": true,
+          "group": "MCP 服务配置",
+          "default_type": "Path",
+          "default_value": "",
+          "presets": [],
+          "description": "标准 mcpServers JSON 配置文件路径，或直接填入 JSON 配置内容",
+          "file_filters": [
+            {
+              "display_name": "MCP Config JSON (*.json)",
+              "extensions": [
+                "json"
+              ]
+            },
+            {
+              "display_name": "All Files (*.*)",
+              "extensions": [
+                "*"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "server_name",
+          "display_name": "目标 MCP 服务名",
+          "intrinsic_type": "String",
+          "required": true,
+          "group": "MCP 服务配置",
+          "default_type": "String",
+          "default_value": "",
+          "presets": [],
+          "description": "在 mcpServers 中定义的目标服务名称（如 filesystem、git、browser）"
+        },
+        {
+          "name": "tool_name",
+          "display_name": "目标工具名称",
+          "intrinsic_type": "String",
+          "required": true,
+          "group": "工具调用参数",
+          "default_type": "String",
+          "default_value": "",
+          "presets": [],
+          "description": "目标 MCP 服务提供的具体工具名称"
+        },
+        {
+          "name": "arguments_json",
+          "display_name": "调用参数 (JSON)",
+          "intrinsic_type": "String",
+          "required": false,
+          "group": "工具调用参数",
+          "default_type": "String",
+          "default_value": "{}",
+          "presets": [
+            "{}"
+          ],
+          "description": "传递给目标工具的 JSON 对象参数字符串，支持变量引用"
+        },
+        {
+          "name": "timeout_secs",
+          "display_name": "超时时间 (秒)",
+          "intrinsic_type": "Integer",
+          "required": false,
+          "group": "高级执行控制",
+          "is_advanced": true,
+          "default_type": "Integer",
+          "default_value": "30",
+          "presets": [
+            "15",
+            "30",
+            "60",
+            "120"
+          ],
+          "description": "工具调用的最大等待超时秒数（默认 30 秒）"
+        }
+      ],
+      "header_toolbar": [
+        {
+          "id": "import_mcp_config",
+          "icon": "📥",
+          "label": "导入 MCP 配置",
+          "tooltip": "选择兼容的 mcpServers JSON 配置文件，校验并自动填入配置"
+        },
+        {
+          "id": "sync_mcp_tools",
+          "icon": "🔄",
+          "label": "同步工具列表",
+          "tooltip": "连接当前配置的 MCP 服务并拉取可用工具列表"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "mcp_result",
+          "type": "string",
+          "description": "标准化后的主要输出结果"
+        },
+        {
+          "name": "mcp_text",
+          "type": "string",
+          "description": "MCP 返回的全部文本内容"
+        },
+        {
+          "name": "mcp_is_error",
+          "type": "number",
+          "description": "MCP 工具执行是否报错 (0=正常, 1=错误)"
+        },
+        {
+          "name": "last_image",
+          "type": "Image",
+          "description": "当外部工具返回图像时自动解码生成的 Image 对象"
+        },
+        {
+          "name": "mcp_image_bytes",
+          "type": "Bytes",
+          "description": "当外部工具返回图像时的原始二进制 Bytes 对象"
+        },
+        {
+          "name": "mcp_image_mime",
+          "type": "string",
+          "description": "当外部工具返回图像时的图片格式类型（如 image/png）"
+        }
+      ],
+      "aliases": [
+        "外部扩展工具调用",
+        "MCP工具调用",
+        "调用MCP服务",
+        "外部协议工具",
+        "无头浏览器工具",
+        "MCP工具調用",
+        "mcp call tool",
+        "invoke mcp tool",
+        "model context protocol client",
+        "external mcp server",
+        "MCPツール呼び出し",
+        "MCP 도구 호출",
+        "MCP-Werkzeugaufruf",
+        "appel d'outil MCP"
+      ]
     }
   ]
 }

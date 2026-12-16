@@ -1,6 +1,6 @@
 {
   "name": "AIビジョン＆文字認識 (AI & OCR)",
-  "description": "画面文字認識 (OCR)、文字検索、表抽出、バーコード認識、AI言語モデルチャット、画面要素のスマート検出機能を提供します",
+  "description": "画面文字認識 (OCR)、文字検索、表抽出、AI言語モデルチャット、画面要素のスマート検出機能を提供します",
   "group": "AI・画像認識",
   "actions": {
     "OpenAiService": {
@@ -22,14 +22,6 @@
     "OcrTable": {
       "display_name": "表構造抽出 (OCR)",
       "description": "画像内の表形式データを自動認識し、構造化されたテーブルデータとして抽出します"
-    },
-    "BarcodeRecognition": {
-      "display_name": "バーコード・QRコード高精度認識",
-      "description": "画像や画面上のQRコードやバーコードを、かすれや傾きがあっても高精度にスキャンします"
-    },
-    "BarcodeGenerate": {
-      "display_name": "バーコード・QRコード生成",
-      "description": "入力されたテキストやURLからバーコードまたはQRコード画像を生成します"
     },
     "Florence2": {
       "display_name": "マルチモーダル視覚解析 (Florence-2)",
