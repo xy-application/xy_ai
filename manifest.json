@@ -1,7 +1,7 @@
 {
   "plugin_id": "xy_ai",
   "name": "AI 视觉与文字识别 (AI & OCR)",
-  "version": "0.56.0",
+  "version": "0.57.0",
   "group": "AI",
   "group_icon": "🤖",
   "description": "提供屏幕文字识别 (OCR)、查找屏幕文字、表格提取、条码识别、AI 大模型问答以及智能定位屏幕元素等功能",
