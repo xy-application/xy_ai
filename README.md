@@ -1,6 +1,6 @@
 # 🤖 官方 AI 视觉与智能推理套件 (AI Vision & Inference Suite)
 
-[![Plugin Version](https://img.shields.io/badge/version-0.57.0-blue.svg)](manifest.json)
+[![Plugin Version](https://img.shields.io/badge/version-0.57.1-blue.svg)](manifest.json)
 [![Group](https://img.shields.io/badge/group-AI-purple.svg)](#)
 [![Platform](https://img.shields.io/badge/platform-All-green.svg)](#)
 [![License](https://img.shields.io/badge/license-Freeware-brightgreen.svg)](#)
